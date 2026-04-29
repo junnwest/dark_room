@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dark room</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+canvas { position: fixed; inset: 0; display: block; }
+
+#tweaks-panel {
+  display: none;
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: rgba(7, 4, 11, 0.94);
+  color: rgba(195, 165, 208, 0.9);
+  padding: 20px 22px;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  z-index: 9999;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid rgba(140, 80, 155, 0.22);
+  min-width: 230px;
+  backdrop-filter: blur(4px);
+}
+.tp-head {
+  font-size: 9px;
+  letter-spacing: 0.20em;
+  text-transform: uppercase;
+  opacity: 0.45;
+  margin-bottom: 14px;
+}
+.tp-section {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.35;
+  margin-bottom: 8px;
+  margin-top: 6px;
+}
+.tp-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 0;
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+.tp-row:hover { opacity: 0.82; }
+.tp-row.sel { opacity: 1; }
+.tp-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  border: 1px solid rgba(185, 135, 200, 0.5);
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.tp-row.sel .tp-dot { background: rgba(210, 145, 228, 0.95); border-color: rgba(210,145,228,0.8); }
+.tp-close {
+  position: absolute;
+  top: 14px; right: 16px;
+  opacity: 0.3;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  transition: opacity 0.15s;
+}
+.tp-close:hover { opacity: 0.7; }
+#title-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+  gap: 28px;
+  padding-bottom: 8vh;
+}
+#title-screen h1 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(18px, 3.2vw, 46px);
+  color: rgba(215, 185, 140, 0.78);
+  text-shadow:
+    0 0 18px rgba(200, 140, 60, 0.35),
+    0 0 40px rgba(180, 110, 30, 0.18);
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  animation: titleFade 2.8s ease-in forwards;
+  opacity: 0;
+}
+#title-screen p {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(8px, 1.1vw, 14px);
+  color: rgba(175, 148, 108, 0.52);
+  letter-spacing: 0.22em;
+  animation: titleFade 4.2s ease-in forwards;
+  opacity: 0;
+}
+@keyframes titleFade {
+  0%   { opacity: 0; }
+  30%  { opacity: 0; }
+  100% { opacity: 1; }
+}
+#notice-screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #060404;
+  z-index: 100;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  pointer-events: none;
+}
+#notice-screen p {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(8px, 1.1vw, 13px);
+  color: rgba(185, 155, 105, 0.65);
+  letter-spacing: 0.18em;
+  line-height: 1.8;
+  text-align: center;
+}
+
+#scroll-hint {
+  display: none;
+  position: fixed;
+  bottom: 7vh;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(7px, 0.9vw, 11px);
+  color: rgba(185, 155, 105, 0.82);
+  letter-spacing: 0.18em;
+  pointer-events: none;
+  z-index: 10;
+  animation: blink 1.4s step-start infinite;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="notice-screen">
+  <p>BEST EXPERIENCED ON A</p>
+  <p>MAXIMIZED DESKTOP BROWSER</p>
+</div>
+
+<div id="title-screen">
+  <h1>DARK ROOM</h1>
+  <p>KENNETH YANG</p>
+</div>
+
+<div id="scroll-hint">▼ &nbsp;SCROLL</div>
+
+<div id="tweaks-panel">
+  <span class="tp-close" id="tp-close">×</span>
+  <div class="tp-head">Tweaks</div>
+  <div class="tp-section">room depth</div>
+  <div class="tp-row sel" data-v="A">
+    <div class="tp-dot"></div>
+    <span>balanced &nbsp;·&nbsp; standard</span>
+  </div>
+  <div class="tp-row" data-v="B">
+    <div class="tp-dot"></div>
+    <span>deep &nbsp;·&nbsp; surfaces extend far</span>
+  </div>
+  <div class="tp-row" data-v="C">
+    <div class="tp-dot"></div>
+    <span>shallow &nbsp;·&nbsp; surfaces close in</span>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<script>
+(function () {
+
+  // ── Viewport / device guard ────────────────────────────────────────
+  let paused = false;
+  const noticeEl = document.getElementById('notice-screen');
+
+  function isMobile() {
+    return /Mobi|Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+      || (navigator.maxTouchPoints > 1 && window.innerWidth < 1000);
+  }
+  function checkViewport() {
+    const bad = isMobile() || window.innerWidth < 1000 || window.innerHeight < 600
+                || document.visibilityState === 'hidden';
+    paused = bad;
+    noticeEl.style.display = bad ? 'flex' : 'none';
+  }
+  checkViewport();
+  window.addEventListener('resize', checkViewport);
+  document.addEventListener('visibilitychange', checkViewport);
+
+  // ── Canvas ─────────────────────────────────────────────────────────
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W = canvas.width  = window.innerWidth;
+  let H = canvas.height = window.innerHeight;
+
+  // ── Entropy (localStorage, real-time decay) ────────────────────────
+  const STORE_KEY  = 'darkroom-v1';
+  const DECAY_MS   = 60 * 1000; // full decay over 1 minute
+
+  // Migrate: clear stale data that has firstVisit but no lightOn (old format)
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    if (d.firstVisit && !d.lightOn) localStorage.removeItem(STORE_KEY);
+  } catch(e) {}
+  function loadEntropy() {
+    try {
+      let d = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      if (!d.firstVisit) return 0; // clock starts only after first pull
+      return Math.min(1, (Date.now() - d.firstVisit) / DECAY_MS);
+    } catch(e) { return 0; }
+  }
+  function loadLightOn() {
+    try { if (sessionStorage.getItem('drLightOn') === '1') return true; } catch(e) {}
+    try { return !!JSON.parse(localStorage.getItem(STORE_KEY) || '{}').lightOn; } catch(e) {}
+    return false;
+  }
+  function resetRoom() {
+    try { sessionStorage.removeItem('drLightOn'); } catch(e) {}
+    try { localStorage.removeItem(STORE_KEY); } catch(e) {}
+    location.reload();
+  }
+  // Cache firstVisit in memory for perf (no localStorage reads per frame)
+  let _firstVisit = null;
+  try { const d = JSON.parse(localStorage.getItem(STORE_KEY)||'{}'); if (d.firstVisit) _firstVisit = d.firstVisit; } catch(e){}
+  try { const fv = sessionStorage.getItem('drFirstVisit'); if (fv) _firstVisit = parseInt(fv); } catch(e){}
+
+  function calcEntropy() {
+    if (!_firstVisit) return 0;
+    return Math.min(1, (Date.now() - _firstVisit) / DECAY_MS);
+  }
+  function calcBlackFade() {
+    if (!_firstVisit) return 0;
+    return Math.min(1, Math.max(0, (Date.now() - _firstVisit - DECAY_MS) / 30000));
+  }
+  let entropy   = calcEntropy();
+  let blackFade = 0;
+
+  // ── State ──────────────────────────────────────────────────────────
+  let lightOn  = loadLightOn(); // persists across reloads — cord gone once pulled
+  let scrollAcc    = 0;
+  let depthAcc     = 0;
+  let bulbX = W / 2, bulbY = 0;
+  let variant      = 'A';
+  let mouseX = W / 2, mouseY = H / 2;
+  let pmx = mouseX,  pmy = mouseY;
+
+
+
+  // ── Matter.js cord ─────────────────────────────────────────────────
+  const { Engine, World, Bodies, Body, Constraint, MouseConstraint, Mouse } = Matter;
+  const engine = Engine.create({ gravity: { x: 0, y: 2.2 } });
+  const world  = engine.world;
+
+  const N   = 10;
+  const SEG = 11;
+  // Cord anchor drifts slightly with entropy — deterministic lean
+  const AX  = W / 2 + entropy * 22 * Math.sin(entropy * 7.3);
+  const AY  = 14;
+  const PULL_THRESH = AY + N * SEG + 220;  // how far to pull to trigger
+
+  const nodes = [];
+  for (let i = 0; i < N; i++) {
+    const r = (i === 0) ? 5 : (i === N - 1) ? 6 : 2;
+    const b = Bodies.circle(AX, AY + i * SEG, r, {
+      frictionAir: 0.07,
+      restitution: 0.25,
+      collisionFilter: { category: 0x0002, mask: 0x0001 },
+    });
+    if (i === 0) Body.setStatic(b, true);
+    nodes.push(b);
+    World.add(world, b);
+  }
+  for (let i = 0; i < N - 1; i++) {
+    World.add(world, Constraint.create({
+      bodyA: nodes[i], bodyB: nodes[i + 1],
+      length: SEG, stiffness: 0.42, damping: 0.12,
+    }));
+  }
+
+  const mMouse = Mouse.create(canvas);
+  World.add(world, MouseConstraint.create(engine, {
+    mouse: mMouse,
+    constraint: { stiffness: 0.28, damping: 0.12 },
+  }));
+
+  // ── Input ──────────────────────────────────────────────────────────
+  canvas.addEventListener('mousemove', e => {
+    pmx = mouseX; pmy = mouseY;
+    mouseX = e.clientX; mouseY = e.clientY;
+  });
+
+  // Scroll → bulb position (fast) + room depth (slow, unbounded)
+  canvas.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+  window.addEventListener('wheel', e => {
+    if (!lightOn) return;
+    scrollAcc += e.deltaY * 1.4;
+    depthAcc = Math.max(-0.40, Math.min(0.40, depthAcc + e.deltaY * 0.00022));
+    computeBulb();
+  }, { passive: true });
+
+  // (scroll-hint dismiss is registered inside triggerLight after the hint appears)
+
+  // Hide title immediately if already lit on load
+  if (lightOn) {
+    document.getElementById('title-screen').style.display = 'none';
+    setTimeout(() => {
+      const sh = document.getElementById('scroll-hint');
+      if (!sh) return;
+      sh.style.display = 'block';
+      window.addEventListener('wheel', () => {
+        sh.style.transition = 'opacity 0.6s';
+        sh.style.opacity = '0';
+        setTimeout(() => { sh.style.display = 'none'; }, 650);
+      }, { once: true });
+    }, 600);
+  }
+
+  window.addEventListener('resize', () => {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    if (lightOn) computeBulb();
+  });
+
+  // ── Tweaks protocol ────────────────────────────────────────────────
+  const panel = document.getElementById('tweaks-panel');
+  document.getElementById('tp-close').addEventListener('click', () => {
+    panel.style.display = 'none';
+    window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*');
+  });
+
+  window.addEventListener('message', e => {
+    if (e.data?.type === '__activate_edit_mode')   panel.style.display = 'flex';
+    if (e.data?.type === '__deactivate_edit_mode') panel.style.display = 'none';
+  });
+  window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+
+  panel.querySelectorAll('.tp-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const map = { A: 0, B: 0.18, C: -0.18 }; // balanced / deep / shallow
+      depthAcc = map[row.dataset.v];
+      panel.querySelectorAll('.tp-row').forEach(r => r.classList.toggle('sel', r === row));
+      window.parent.postMessage({ type: '__edit_mode_set_keys', edits: { depthAcc } }, '*');
+    });
+  });
+
+  // ── Perimeter path (scroll-driven) ────────────────────────────────────
+  function computeBulb() {
+    const segs   = [W / 2, H, W, H, W / 2];
+    const total  = segs.reduce((a, b) => a + b, 0);
+    const starts = [[W/2,0],[W,0],[W,H],[0,H],[0,0]];
+    const ends   = [[W,0],[W,H],[0,H],[0,0],[W/2,0]];
+    const p = ((scrollAcc % total) + total) % total;
+    let cum = 0;
+    for (let i = 0; i < segs.length; i++) {
+      if (p <= cum + segs[i] + 0.001) {
+        const t = (p - cum) / segs[i];
+        bulbX = starts[i][0] + (ends[i][0] - starts[i][0]) * t;
+        bulbY = starts[i][1] + (ends[i][1] - starts[i][1]) * t;
+        return;
+      }
+      cum += segs[i];
+    }
+  }
+
+  function triggerLight() {
+    lightOn = true;
+    // Fade out title
+    const ts = document.getElementById('title-screen');
+    ts.style.transition = 'opacity 0.6s ease-out';
+    ts.style.opacity = '0';
+    setTimeout(() => { ts.style.display = 'none'; }, 650);
+    // Show scroll hint, then register dismiss on first scroll
+    setTimeout(() => {
+      const sh = document.getElementById('scroll-hint');
+      if (!sh) return;
+      sh.style.display = 'block';
+      window.addEventListener('wheel', () => {
+        sh.style.transition = 'opacity 0.6s';
+        sh.style.opacity = '0';
+        setTimeout(() => { sh.style.display = 'none'; }, 650);
+      }, { once: true });
+    }, 1400);
+    _firstVisit = Date.now();
+    try { sessionStorage.setItem('drLightOn', '1'); sessionStorage.setItem('drFirstVisit', String(_firstVisit)); } catch(e) {}
+    try {
+      let d = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      d.firstVisit = _firstVisit; d.lightOn = true;
+      localStorage.setItem(STORE_KEY, JSON.stringify(d));
+    } catch(e) {}
+    bulbX = W/2; bulbY = 0;
+    scrollAcc = 0; depthAcc = 0;
+  }
+
+  // Proximity force removed — cord reacts only to click/drag via MouseConstraint
+
+  // ── Shared room geometry ───────────────────────────────────────────
+  // Back-wall rectangle dimensions per variant
+  const ZONES = {
+    A: { bw: 0.44, bh: 0.50 },   // balanced
+    B: { bw: 0.30, bh: 0.36 },   // deep — back wall far away, surfaces extend
+    C: { bw: 0.62, bh: 0.68 },   // shallow — back wall close, surfaces compressed
+  };
+
+  function getBW() {
+    // depthAcc: 0 = balanced, positive = deeper, negative = shallower
+    // No hard clamp — just practical geometry safety
+    const bw = Math.max(0.04, Math.min(0.94, 0.44 - depthAcc));
+    const bh = Math.max(0.04, Math.min(0.96, 0.50 - depthAcc * 1.15));
+    return {
+      x1: W * (0.5 - bw / 2), y1: H * (0.5 - bh / 2),
+      x2: W * (0.5 + bw / 2), y2: H * (0.5 + bh / 2),
+    };
+  }
+
+  // Draw a polygon clipped gradient fill
+  function surf(pts, makeGrad) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.clip();
+    ctx.fillStyle = makeGrad();
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  // ── Rendering: dark room ───────────────────────────────────────────
+  function drawDark() {
+    ctx.fillStyle = '#0d0904';
+    ctx.fillRect(0, 0, W, H);
+
+    // Use variant A geometry for dark hints so room feels consistent
+    const BW = getBW();
+
+    // Ceiling — barely lighter warm strip
+    surf([[0,0],[W,0],[BW.x2,BW.y1],[BW.x1,BW.y1]], () => {
+      const g = ctx.createLinearGradient(W/2, 0, W/2, BW.y1);
+      g.addColorStop(0,   'rgba(35, 24, 10, 0.60)');
+      g.addColorStop(0.7, 'rgba(0,0,0,0)');
+      return g;
+    });
+
+    // Floor — cooler, deeper dark
+    surf([[0,H],[W,H],[BW.x2,BW.y2],[BW.x1,BW.y2]], () => {
+      const g = ctx.createLinearGradient(W/2, H, W/2, BW.y2);
+      g.addColorStop(0,   'rgba(4, 3, 6, 0.68)');
+      g.addColorStop(0.7, 'rgba(0,0,0,0)');
+      return g;
+    });
+
+    // Left wall
+    surf([[0,0],[BW.x1,BW.y1],[BW.x1,BW.y2],[0,H]], () => {
+      const g = ctx.createLinearGradient(0, H/2, BW.x1, H/2);
+      g.addColorStop(0,   'rgba(26, 17, 7, 0.50)');
+      g.addColorStop(1,   'rgba(0,0,0,0)');
+      return g;
+    });
+
+    // Right wall
+    surf([[W,0],[BW.x2,BW.y1],[BW.x2,BW.y2],[W,H]], () => {
+      const g = ctx.createLinearGradient(W, H/2, BW.x2, H/2);
+      g.addColorStop(0,   'rgba(26, 17, 7, 0.50)');
+      g.addColorStop(1,   'rgba(0,0,0,0)');
+      return g;
+    });
+  }
+
+  function drawCord() {
+    ctx.save();
+
+    // Socket mount — flush with ceiling
+    ctx.fillStyle = '#3e3846';
+    ctx.fillRect(AX - 5, 0, 10, AY - 1);
+    ctx.beginPath();
+    ctx.arc(AX, AY, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#5c5465';
+    ctx.fill();
+
+    // Rope — smooth quadratic spline
+    ctx.beginPath();
+    ctx.moveTo(nodes[0].position.x, nodes[0].position.y);
+    for (let i = 1; i < N - 1; i++) {
+      const mx = (nodes[i].position.x + nodes[i + 1].position.x) * 0.5;
+      const my = (nodes[i].position.y + nodes[i + 1].position.y) * 0.5;
+      ctx.quadraticCurveTo(nodes[i].position.x, nodes[i].position.y, mx, my);
+    }
+    ctx.lineTo(nodes[N - 1].position.x, nodes[N - 1].position.y);
+    ctx.strokeStyle = 'rgba(158, 142, 168, 0.82)';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Pull bead at end
+    const { x: ex, y: ey } = nodes[N - 1].position;
+    ctx.beginPath();
+    ctx.arc(ex, ey, 5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(148, 132, 160, 0.92)';
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // ── Rendering: lit room ────────────────────────────────────────────
+  function drawLit() {
+    const BW = getBW();
+
+    ctx.fillStyle = '#0e0904';
+    ctx.fillRect(0, 0, W, H);
+
+    const bxn = (bulbX / W - 0.5) * 2;
+    const byn = (bulbY / H - 0.5) * 2;
+    const cL  = Math.max(0, -byn);
+    const fL  = Math.max(0,  byn * 0.80);
+    const rL  = Math.max(0,  bxn);
+    const lL  = Math.max(0, -bxn);
+
+    const w1 = (a) => `rgba(240, 195,  90, ${a})`;
+    const w2 = (a) => `rgba(210, 150,  50, ${a})`;
+    const w3 = (a) => `rgba(165, 100,  20, ${a})`;
+
+    // Ceiling
+    surf([[0,0],[W,0],[BW.x2,BW.y1],[BW.x1,BW.y1]], () => {
+      const g = ctx.createLinearGradient(W/2, 0, W/2, BW.y1);
+      g.addColorStop(0,    w1(0.10 + cL * 0.75));
+      g.addColorStop(0.55, w2(cL * 0.22));
+      g.addColorStop(1,    'rgba(0,0,0,0)');
+      return g;
+    });
+
+    // Floor
+    surf([[0,H],[W,H],[BW.x2,BW.y2],[BW.x1,BW.y2]], () => {
+      const g = ctx.createLinearGradient(W/2, H, W/2, BW.y2);
+      g.addColorStop(0,    w2(0.07 + fL * 0.52));
+      g.addColorStop(0.60, w3(fL * 0.14));
+      g.addColorStop(1,    'rgba(0,0,0,0)');
+      return g;
+    });
+
+    // Left wall
+    surf([[0,0],[BW.x1,BW.y1],[BW.x1,BW.y2],[0,H]], () => {
+      const g = ctx.createLinearGradient(0, H/2, BW.x1, H/2);
+      g.addColorStop(0,    w1(0.08 + lL * 0.60));
+      g.addColorStop(0.72, w2(lL * 0.14));
+      g.addColorStop(1,    'rgba(0,0,0,0)');
+      return g;
+    });
+
+    // Right wall
+    surf([[W,0],[BW.x2,BW.y1],[BW.x2,BW.y2],[W,H]], () => {
+      const g = ctx.createLinearGradient(W, H/2, BW.x2, H/2);
+      g.addColorStop(0,    w1(0.08 + rL * 0.60));
+      g.addColorStop(0.72, w2(rL * 0.14));
+      g.addColorStop(1,    'rgba(0,0,0,0)');
+      return g;
+    });
+
+    // Back wall
+    surf([[BW.x1,BW.y1],[BW.x2,BW.y1],[BW.x2,BW.y2],[BW.x1,BW.y2]], () => {
+      const r = Math.max(BW.x2 - BW.x1, BW.y2 - BW.y1) * 0.75;
+      const g = ctx.createRadialGradient(W/2, H*0.48, 0, W/2, H*0.48, r);
+      g.addColorStop(0,   w1(0.30));
+      g.addColorStop(0.5, w2(0.12));
+      g.addColorStop(1,   'rgba(0,0,0,0)');
+      return g;
+    });
+
+    // Direct radial from bulb
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const rg = ctx.createRadialGradient(bulbX, bulbY, 0, bulbX, bulbY, Math.max(W, H) * 1.32);
+    rg.addColorStop(0,    'rgba(255, 244, 196, 0.96)');
+    rg.addColorStop(0.04, 'rgba(248, 210, 130, 0.88)');
+    rg.addColorStop(0.15, 'rgba(218, 158,  66, 0.60)');
+    rg.addColorStop(0.38, 'rgba(158,  94,  22, 0.28)');
+    rg.addColorStop(0.70, 'rgba( 66,  32,   4, 0.08)');
+    rg.addColorStop(1,    'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    drawBulb();
+  }
+
+  function drawBulb() {
+    ctx.save();
+    const bg = ctx.createRadialGradient(bulbX, bulbY, 0, bulbX, bulbY, 70);
+    bg.addColorStop(0,    'rgba(255, 248, 200, 0.96)');
+    bg.addColorStop(0.22, 'rgba(238, 185,  85, 0.48)');
+    bg.addColorStop(0.65, 'rgba(180, 108,  25, 0.12)');
+    bg.addColorStop(1,    'rgba(0,0,0,0)');
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(bulbX, bulbY, 70, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#fffbee';
+    ctx.beginPath();
+    ctx.arc(bulbX, bulbY, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  let lockedColor = null; // set once room reduces to a single pixel
+
+  // Pixelation post-process — grows to single-color terminal state
+  const pixCanvas = document.createElement('canvas');
+  function applyPixelation() {
+    const pixelSize = Math.round(Math.pow(entropy, 4) * Math.max(W, H));
+    if (pixelSize < 2) return;
+    const sw = Math.max(1, Math.ceil(W / pixelSize));
+    const sh = Math.max(1, Math.ceil(H / pixelSize));
+    pixCanvas.width  = sw;
+    pixCanvas.height = sh;
+    const pctx = pixCanvas.getContext('2d');
+    pctx.drawImage(canvas, 0, 0, sw, sh);
+
+    if (sw === 1 && sh === 1 && !lockedColor) {
+      // Lock the terminal color the moment we hit a single pixel
+      const px = pctx.getImageData(0, 0, 1, 1).data;
+      lockedColor = `rgb(${px[0]},${px[1]},${px[2]})`;
+    }
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(pixCanvas, 0, 0, W, H);
+    ctx.restore();
+  }
+
+
+
+  // ── Main loop ──────────────────────────────────────────────────────
+  let lastTime = -1;
+
+  // Dev shortcuts: Shift+E = advance entropy 10%, Shift+R = full reset to dark room
+  window.addEventListener('keydown', e => {
+    if (e.shiftKey && e.key === 'E') {
+      try {
+        let d = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+        d.firstVisit = (d.firstVisit || Date.now()) - DECAY_MS * 0.1;
+        localStorage.setItem(STORE_KEY, JSON.stringify(d));
+        entropy = loadEntropy();
+      } catch(err) {}
+    }
+    if (e.shiftKey && e.key === 'R') resetRoom();
+  });
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (lastTime < 0) { lastTime = ts; return; }
+    if (paused) { lastTime = ts; return; }  // viewport not suitable — freeze
+    const delta = Math.min(ts - lastTime, 50);
+    lastTime = ts;
+
+    entropy   = calcEntropy();
+    blackFade = calcBlackFade();
+
+    if (!lightOn) {
+      Engine.update(engine, delta);
+      if (nodes[N - 1].position.y > PULL_THRESH) triggerLight();
+      drawDark();
+      drawCord();
+    } else {
+      if (!lockedColor) {
+        drawLit();
+        applyPixelation();
+      } else {
+        // Terminal: frozen single color, then fade to black
+        ctx.fillStyle = lockedColor;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (blackFade > 0) {
+        ctx.fillStyle = `rgba(0,0,0,${blackFade})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+  }
+
+  requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
